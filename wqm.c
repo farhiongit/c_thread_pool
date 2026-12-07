@@ -569,10 +569,8 @@ threadpool_create_task (struct threadpool *threadpool, tp_result_t (*work) (void
   else if (threadpool->nb_alive_workers < threadpool->requested_nb_workers) // No workers are idle and available to process this new task at once:
     for (size_t i = 0; i < threadpool->requested_nb_workers; i++)           // Search for a non-running worker and start it.
       if (!threadpool->active_worker_id[i]) {                               // Create a new worker.
-        if (thrd_create (&threadpool->worker_id[i], thread_worker_runner, threadpool) != thrd_success) {
-          id = 0;
+        if (thrd_create (&threadpool->worker_id[i], thread_worker_runner, threadpool) != thrd_success)
           break;
-        }
         threadpool->active_worker_id[i] = &threadpool->worker_id[i]; // Register active worker.
         // Note: a new worker thread has been created by thrd_create, but thread_worker_runner might not be launched right away.
         // Anyway, the worker has to be taken into consideration by the predicate threadpool_runoff_predicate with threadpool->nb_alive_workers++ to
