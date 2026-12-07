@@ -3,8 +3,8 @@
 // (c) L. Farhi, 2024
 // Language: C
 #ifndef __QSIP_H__
-#  define __QSIP_H__
-#  include <stddef.h>
+#define __QSIP_H__
+#include <stddef.h>
 
 // Multi-threaded Quick sort in place (does not allocate extra memory to sort array base).
 // The qsip() function sorts an array with nmemb elements of size size. The base argument points to the start of the array.

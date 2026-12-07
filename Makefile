@@ -6,6 +6,7 @@ LDFLAGS=
 #LDFLAGS+=-pg
 #CHECK=valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes
 #CHECK=gdb
+#CHECK=ltrace
 
 .PHONY: all
 all: run_examples
@@ -34,7 +35,7 @@ fuzzyword: libs examples/fuzzyword/fuzzyword
 .PHONY: intensive
 intensive: libs examples/intensive/intensive
 	@echo "********* $@ ************"
-	LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:.:../minimaps ./examples/intensive/intensive
+	LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:.:../minimaps $(CHECK) ./examples/intensive/intensive
 	@echo "*********************"
 
 .PHONY: timers

@@ -2,24 +2,24 @@
 // (c) L. Farhi, 2024
 // Language: C
 #ifndef __THREADPOOL_H__
-#  define __THREADPOOL_H__
-#  include <stddef.h>           // for size_t
-#  include <stdio.h>            // for __GLIBC__
-#  include <stdint.h>
+#define __THREADPOOL_H__
+#include <stddef.h> // for size_t
+#include <stdint.h>
+#include <stdio.h> // for __GLIBC__
 
-struct threadpool;              // Abstract data type : opaque record of a thread pool
+struct threadpool; // Abstract data type : opaque record of a thread pool
 
 // 'threadpool_create_and_start' creates a threadpool of 'nb_workers' workers.
 // If 'nb_workers' is 0 or 'NB_CPU', the number of workers is set equal to the number of available CPUs.
 // Arguments 'global_data' can hold a global context of the thread pool and is optional.
 // Returns 0 (with errno = ENOMEM) on error, a pointer to the created threadpool otherwise (with errno = ENOMEM if not all required workers could be created).
-#  ifdef __GLIBC__
+#ifdef __GLIBC__
 extern const size_t TP_WORKER_NB_CPU;
-#  endif
+#endif
 extern const size_t TP_WORKER_SEQUENTIAL;
 
 typedef int tp_property_t;
-extern const tp_property_t TP_RUN_ALL_TASKS;    // Runs all submitted tasks.
+extern const tp_property_t TP_RUN_ALL_TASKS;            // Runs all submitted tasks.
 extern const tp_property_t TP_RUN_ALL_SUCCESSFUL_TASKS; // Runs submitted tasks until one fails. Cancel automatically other (already or to be) submitted tasks.
 extern const tp_property_t TP_RUN_ONE_SUCCESSFUL_TASK;  // Runs submitted tasks until one succeeds. Cancel automatically other (already or to be) submitted tasks.
 struct threadpool *threadpool_create_and_start (size_t nb_workers, void *global_data, tp_property_t property);
@@ -28,7 +28,6 @@ size_t threadpool_nb_workers (struct threadpool *threadpool);
 // Returns the current thread pool.
 struct threadpool *threadpool_current (void);
 size_t threadpool_current_worker_no (void);
-
 
 // Global data pointed to by 'global_data' will be accessible through a call to 'threadpool_global_data'.
 void *threadpool_global_data (void);
@@ -62,9 +61,9 @@ tp_result_t threadpool_job_free_handler (void *job, tp_result_t result);
 
 // Cancel a pending task identified by its unique id, as returned by threadpool_add_task, or all tasks if task_id is equal to ALL_PENDING_TASKS, or the next submitted task if task_id is equal to NEXT_PENDING_TASK, or the last if equal to LAST_PENDING_TASK.
 // Returns the number of cancelled tasks.
-extern const tp_task_t TP_CANCEL_ALL_PENDING_TASKS;     // Cancels all pending tasks
-extern const tp_task_t TP_CANCEL_NEXT_PENDING_TASK;     // Cancels next pending task (in submission order)
-extern const tp_task_t TP_CANCEL_LAST_PENDING_TASK;     // Cancels last pending tasks (in submission order)
+extern const tp_task_t TP_CANCEL_ALL_PENDING_TASKS; // Cancels all pending tasks
+extern const tp_task_t TP_CANCEL_NEXT_PENDING_TASK; // Cancels next pending task (in submission order)
+extern const tp_task_t TP_CANCEL_LAST_PENDING_TASK; // Cancels last pending tasks (in submission order)
 size_t threadpool_cancel_task (struct threadpool *threadpool, tp_task_t task_id);
 
 // Once all tasks have been submitted to the threadpool, 'threadpool_wait_and_destroy' waits for all the tasks to be finished and thereafter destroys the threadpool.
@@ -92,19 +91,18 @@ void threadpool_set_global_resource_manager (struct threadpool *threadpool, void
 // Global resources allocated with `allocator` will be accessible through a call to 'threadpool_global_resource'.
 void *threadpool_global_resource (void);
 
-struct threadpool_monitor
-{
-  const struct threadpool *threadpool;  // The monitored Thread pool.
-  double time;                  // Elapsed seconds since thread pool creation.
+struct threadpool_monitor {
+  const struct threadpool *threadpool; // The monitored Thread pool.
+  double time;                         // Elapsed seconds since thread pool creation.
   int closed;
   struct
   {
     size_t nb_requested, nb_max, nb_idle, nb_alive;
-  } workers;                    // Monitoring workers.
+  } workers; // Monitoring workers.
   struct
   {
     size_t nb_submitted, nb_pending, nb_asynchronous, nb_processing, nb_succeeded, nb_failed, nb_canceled;
-  } tasks;                      // Monitoring tasks.
+  } tasks; // Monitoring tasks.
 };
 typedef void (*threadpool_monitor_handler) (struct threadpool_monitor, void *arg);
 // Set monitor handler.
