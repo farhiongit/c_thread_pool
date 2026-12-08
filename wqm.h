@@ -22,11 +22,13 @@ typedef int tp_property_t;
 extern const tp_property_t TP_RUN_ALL_TASKS;            // Runs all submitted tasks.
 extern const tp_property_t TP_RUN_ALL_SUCCESSFUL_TASKS; // Runs submitted tasks until one fails. Cancel automatically other (already or to be) submitted tasks.
 extern const tp_property_t TP_RUN_ONE_SUCCESSFUL_TASK;  // Runs submitted tasks until one succeeds. Cancel automatically other (already or to be) submitted tasks.
-struct threadpool *threadpool_create_and_start (size_t nb_workers, void *global_data, tp_property_t property);
+__attribute__ ((warn_unused_result)) struct threadpool *threadpool_create_and_start (size_t nb_workers, void *global_data, tp_property_t property);
 size_t threadpool_nb_workers (struct threadpool *threadpool);
 
 // Returns the current thread pool.
 struct threadpool *threadpool_current (void);
+
+// Returns the current worker (to be used inside a task).
 size_t threadpool_current_worker_no (void);
 
 // Global data pointed to by 'global_data' will be accessible through a call to 'threadpool_global_data'.
@@ -49,7 +51,7 @@ extern const tp_result_t TP_JOB_CANCELED;
 // Returns 0 on error, a unique id of the submitted task otherwise.
 // Set errno to ENOMEM on error (out of memory).
 typedef size_t tp_task_t;
-tp_task_t threadpool_add_task (struct threadpool *threadpool, tp_result_t (*work) (void *job), void *job, tp_result_t (*job_delete) (void *job, tp_result_t result));
+__attribute__ ((warn_unused_result)) tp_task_t threadpool_add_task (struct threadpool *threadpool, tp_result_t (*work) (void *job), void *job, tp_result_t (*job_delete) (void *job, tp_result_t result));
 
 // A handler is provided for convenience. It calls 'free' on 'job', whatever the value of 'result', and returns 'result'.
 tp_result_t threadpool_job_free_handler (void *job, tp_result_t result);

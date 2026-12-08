@@ -293,7 +293,10 @@ threadpool_monitor_call (struct threadpool *threadpool, int force) {
     struct threadpool_monitor *p = malloc (sizeof (*p)); // p will be free'd at task termination (see below) by a call to threadpool_job_free_handler.
     if (p) {
       *p = v;
-      threadpool_add_task (threadpool->monitor.processor, threadpool_monitor_exec, p, threadpool_job_free_handler); // p will be free'd at task termination (see note (*)) by a call to threadpool_job_free_handler.
+      if (!threadpool_add_task (threadpool->monitor.processor, threadpool_monitor_exec, p, threadpool_job_free_handler))
+        free (p);
+      else
+        /* p will be free'd at task termination (see note (*)) by a call to threadpool_job_free_handler. */;
     }
   }
 }
@@ -569,8 +572,13 @@ threadpool_create_task (struct threadpool *threadpool, tp_result_t (*work) (void
   else if (threadpool->nb_alive_workers < threadpool->requested_nb_workers) // No workers are idle and available to process this new task at once:
     for (size_t i = 0; i < threadpool->requested_nb_workers; i++)           // Search for a non-running worker and start it.
       if (!threadpool->active_worker_id[i]) {                               // Create a new worker.
-        if (thrd_create (&threadpool->worker_id[i], thread_worker_runner, threadpool) != thrd_success)
+        if (thrd_create (&threadpool->worker_id[i], thread_worker_runner, threadpool) != thrd_success) {
+          if (!threadpool->max_nb_workers) {
+            fprintf (stderr, "%s: %s\n", __func__, _ ("Thread could not be created."));
+            errno = EAGAIN;
+          }
           break;
+        }
         threadpool->active_worker_id[i] = &threadpool->worker_id[i]; // Register active worker.
         // Note: a new worker thread has been created by thrd_create, but thread_worker_runner might not be launched right away.
         // Anyway, the worker has to be taken into consideration by the predicate threadpool_runoff_predicate with threadpool->nb_alive_workers++ to
@@ -579,8 +587,7 @@ threadpool_create_task (struct threadpool *threadpool, tp_result_t (*work) (void
           threadpool_monitor_call (threadpool, 0);
           threadpool->resource.data = threadpool->resource.allocator (threadpool->global_data);
         }
-        threadpool->nb_alive_workers++;
-        if (threadpool->max_nb_workers < threadpool->nb_alive_workers)
+        if (threadpool->max_nb_workers < ++threadpool->nb_alive_workers)
           threadpool->max_nb_workers = threadpool->nb_alive_workers;
         break;
       } // if (!threadpool->active_worker_id[i])

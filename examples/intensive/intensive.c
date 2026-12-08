@@ -1,4 +1,6 @@
+#undef NDEBUG
 #include "wqm.h"
+#include <assert.h>
 #include <locale.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -53,7 +55,7 @@ main (void) {
   getrlimit (STACK);
   getrlimit (MEMLOCK);
   // Limit of 9212 threads on my system with default configuration.
-  const size_t MAX_NB_WORKERS = 10000;
+  const size_t MAX_NB_WORKERS = 10000;          // Not a good idea, the number of workers should better not exceed the number of CPUs.
   size_t nb_requested_workers = MAX_NB_WORKERS; // Only MAX_NB_THREADS will be allocated.
 #ifdef __GLIBC__
   size_t nb_tasks = (size_t)get_nprocs () * nb_requested_workers;
@@ -66,7 +68,7 @@ main (void) {
   (void)monitor_progress;
   threadpool_set_monitor (tp, monitor_handler, monitor_progress, 0);
   for (size_t i = 0; i < nb_tasks; i++)
-    threadpool_add_task (tp, worker, 0, 0);
+    assert (threadpool_add_task (tp, worker, 0, 0));
   threadpool_set_monitor (tp, monitor_handler, 0, 0);
   threadpool_wait_and_destroy (tp);
 }

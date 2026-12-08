@@ -1,6 +1,7 @@
 // (c) L. Farhi, 2024
 // Language: C (C11 or higher)
 #define _POSIX_C_SOURCE 199309L
+#undef NDEBUG
 #include "timer.h"
 #include "wqm.h"
 #include <assert.h>
@@ -107,7 +108,8 @@ main (void) {
   for (size_t i = 0; i < NB_TIMERS; i++) {
     phase *j = malloc (sizeof (*j));
     *j = PHASE_I;
-    threadpool_add_task (tp, wait, j, done); // Phase I: starts an asynchronous call.
+    if (!threadpool_add_task (tp, wait, j, done))
+      free (j); // Phase I: starts an asynchronous call.
   }
   fprintf (stdout, "Waiting for the threads to end...\n");
   threadpool_wait_and_destroy (tp);

@@ -1,3 +1,4 @@
+#undef NDEBUG
 #include "wqm.h"
 #include <assert.h>
 #include <limits.h>
@@ -215,7 +216,7 @@ get_match (wchar_t *wa, size_t nb_lines, const wchar_t (*const lines)[100], wcha
         { word, realword, fuzzyword },
         { 0, 0 },
       };
-      threadpool_add_task (tp2, tp2_worker, job, tp2_job_free);
+      assert (threadpool_add_task (tp2, tp2_worker, job, tp2_job_free));
     } // for (size_t i = 0; dmatch && i < nb_lines; i++)
     threadpool_wait_and_destroy (tp2);
 #ifdef COLLATE
@@ -259,7 +260,7 @@ main (int argc, char *argv[]) {
       { wa },
       { 0 }
     };
-    threadpool_add_task (tp1, tp1_worker, job, tp1_job_free);
+    assert (threadpool_add_task (tp1, tp1_worker, job, tp1_job_free));
   } // for (int iarg = 1; iarg < argc; iarg++)
   threadpool_wait_and_destroy (tp1);
 

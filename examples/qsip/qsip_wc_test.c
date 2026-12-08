@@ -4,6 +4,7 @@
 // -DSIZE=n: size of array to sort, for unit testing (default is 1000000).
 // -DREPRODUCTIBLE: get reproductible unit test data (with one thread) (by default, unit tests are randomized).
 #define _GNU_SOURCE
+#undef NDEBUG
 #include <assert.h>
 #include <locale.h>
 #include <stdio.h>
@@ -141,8 +142,8 @@ main () {
   threadpool_cancel_task (tp, task_id);
   threadpool_cancel_task (tp, task_id);
   fprintf (stdout, _ ("Add and cancel void task (twice).\n"));
-  threadpool_add_task (tp, 0, 0, 0);
-  threadpool_add_task (tp, 0, malloc (1), threadpool_job_free_handler);
+  assert (threadpool_add_task (tp, 0, 0, 0));
+  assert (threadpool_add_task (tp, 0, malloc (1), threadpool_job_free_handler));
   sleep (1);
   fprintf (stdout, _ ("Cancelling two tasks (last submitted and pending).\n"));
   threadpool_cancel_task (tp, TP_CANCEL_LAST_PENDING_TASK);
