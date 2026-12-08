@@ -573,8 +573,8 @@ threadpool_create_task (struct threadpool *threadpool, tp_result_t (*work) (void
     for (size_t i = 0; i < threadpool->requested_nb_workers; i++)           // Search for a non-running worker and start it.
       if (!threadpool->active_worker_id[i]) {                               // Create a new worker.
         if (thrd_create (&threadpool->worker_id[i], thread_worker_runner, threadpool) != thrd_success) {
-          if (!threadpool->max_nb_workers) {
-            fprintf (stderr, "%s: %s\n", __func__, _ ("Thread could not be created."));
+          if (!threadpool->nb_alive_workers) {
+            fprintf (stderr, "%s: %s\n", __func__, _ ("No worker thread available."));
             errno = EAGAIN;
           }
           break;
