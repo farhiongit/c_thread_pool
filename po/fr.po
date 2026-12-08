@@ -7,7 +7,7 @@
 msgid   ""
 msgstr  "Project-Id-Version: libwqm\n"
         "Report-Msgid-Bugs-To: \n"
-        "POT-Creation-Date: 2024-12-21 00:27+0100\n"
+        "POT-Creation-Date: 2026-12-08 17:49+0100\n"
         "PO-Revision-Date: 2024-11-20 22:03+0100\n"
         "Last-Translator: Automatically generated\n"
         "Language-Team: none\n"
@@ -16,6 +16,12 @@ msgstr  "Project-Id-Version: libwqm\n"
         "Content-Type: text/plain; charset=UTF-8\n"
         "Content-Transfer-Encoding: 8bit\n"
         "Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid   "Out of memory. Virtual tasks not managed."
+msgstr  "Mémoire insuffisante. Tâche virtuelle non gérée."
+
+msgid   "Continuation failed."
+msgstr  "La tâche virtuelle est en erreur."
 
 msgid   "Operation not permitted."
 msgstr  "Opération non autorisée."
@@ -34,3 +40,9 @@ msgstr  "Etats             : (R) actif, (I) en attente, (S) arrêté."
 
 msgid   "Tasks             : (=) succeeded, (X) failed, (?) asynchronous, (*) processing, (.) pending, (/) canceled."
 msgstr  "Tâches            : (=) réussie, (X) échouée, (?) asynchrone, (*) en cours, (.) en attente, (/) annulée."
+
+msgid   "Unknown number of CPU. Number of workers forced to 1."
+msgstr  "Le nombre de CPU est fixé par défaut à 1."
+
+msgid   "No worker thread available."
+msgstr  "Pool indisponible. La tâche est en suspens."

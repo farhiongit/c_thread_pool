@@ -9,7 +9,7 @@ LDFLAGS=
 #CHECK=ltrace
 
 .PHONY: all
-all: run_examples
+all: cloc fr/LC_MESSAGES/libwqm.mo run_examples
 
 .PHONY: help
 help:
