@@ -138,8 +138,7 @@ continuator_data_cmp_key (const void *pa, const void *pb, const void *arg) {
   (void)arg;
   const uint64_t *a = pa;
   const uint64_t *b = pb;
-  return *a > *b ? 1 : *a < *b ? -1
-                               : 0;
+  return *a > *b ? 1 : (*a < *b ? -1 : 0);
 }
 
 static struct
@@ -169,6 +168,7 @@ static int
 threadpool_task_continuator_continue_operator (void *data, void *res, int *remove, const void *context) {
   (void)context;
   struct continuator_data *continuator = data;
+  timer_unset (continuator->timeout_timer);
   if (!threadpool_create_task (continuator->threadpool, (res ? continuator->work /* finalise */ : 0 /* timeout: cancel */),
                                continuator->job.data, continuator->job.data_delete, /* is_continuation = */ 1)) {
     fprintf (stderr, "%s: %s\n", __func__, _ ("Continuation failed."));
@@ -178,9 +178,7 @@ threadpool_task_continuator_continue_operator (void *data, void *res, int *remov
   // Remove the asynchronous task (after the continuator has been converted into a task to keep threadpool_is_done_predicate true).
   assert (continuator->threadpool->nb_async_tasks--);
   // Broadcast (but not before the continuator has been converted into a task).
-  timer_unset (continuator->timeout_timer);
   thrd_honored (cnd_broadcast (&continuator->threadpool->proceed_or_conclude_or_runoff));
-  // continuator->p_uid is NOT free'd.
   free (continuator); // Remove the continuator.
   *remove = 1;        // Remove the continuator from the map.
   return 0;
@@ -212,7 +210,7 @@ threadpool_task_continuation (tp_result_t (*work) (void *data), double seconds) 
 
   static atomic uint32_t seq = 0;
   if (!seq)
-    seq = (uint32_t)(rand () % RAND_MAX + 1); // in [1 ; RAND_MAX ]
+    seq = (uint32_t)(rand () % RAND_MAX + 1); // in [ 1 ; RAND_MAX ]
   if (!Worker_context.threadpool || !Worker_context.current_task || Worker_context.current_task->to_be_continued) {
     fprintf (stderr, "%s: %s\n", __func__, _ ("Operation not permitted."));
     errno = EPERM;
