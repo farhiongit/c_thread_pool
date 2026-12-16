@@ -144,12 +144,14 @@ continuator_data_cmp_key (const void *pa, const void *pb, const void *arg) {
 static struct
 {
   map *map;
+  mtx_t mutex;
 } Continuators = { 0 };
 
 static void
 continuators_init (void) {
   if (!Continuators.map && !(Continuators.map = map_create (continuator_data_get_key, continuator_data_cmp_key, 0, 1))) // Sorted map.
     fprintf (stderr, "%s: %s\n", __func__, _ ("Out of memory. Virtual tasks not managed."));
+  thrd_honored (mtx_init (&Continuators.mutex, mtx_plain));
 }
 
 static void
@@ -159,6 +161,7 @@ continuators_clear_on_exit (void) {
   map_traverse (Continuators.map, MAP_REMOVE_ALL, free, 0, 0);
   map_destroy (Continuators.map);
   Continuators.map = 0;
+  mtx_destroy (&Continuators.mutex);
 }
 
 static size_t threadpool_create_task (struct threadpool *threadpool, tp_result_t (*work) (void *job), void *job, tp_result_t (*job_delete) (void *job, tp_result_t result),
@@ -168,7 +171,7 @@ static int
 threadpool_task_continuator_continue_operator (void *data, void *res, int *remove, const void *context) {
   (void)context;
   struct continuator_data *continuator = data;
-  timer_unset (continuator->timeout_timer);
+  assert (timer_unset (continuator->timeout_timer)); // threadpool_task_continuation_timeout_handler will not be called.
   if (!threadpool_create_task (continuator->threadpool, (res ? continuator->work /* finalise */ : 0 /* timeout: cancel */),
                                continuator->job.data, continuator->job.data_delete, /* is_continuation = */ 1)) {
     fprintf (stderr, "%s: %s\n", __func__, _ ("Continuation failed."));
@@ -189,16 +192,24 @@ threadpool_task_continuation_timeout_handler (void *p_uid) // timer handler (the
 {
   if (!Continuators.map)
     return;
+  mtx_lock (&Continuators.mutex);
   map_find_key (Continuators.map, p_uid, threadpool_task_continuator_continue_operator, 0, 0, 0);
+  mtx_unlock (&Continuators.mutex);
 }
 
 tp_result_t
 threadpool_task_continue (uint64_t uid) {
-  if (!Continuators.map || !map_find_key (Continuators.map, &uid, threadpool_task_continuator_continue_operator, &uid, 0, 0)) {
-    errno = ETIMEDOUT;
+  if (!Continuators.map)
     return TP_JOB_FAILURE;
+  mtx_lock (&Continuators.mutex);
+  tp_result_t ret;
+  if (!map_find_key (Continuators.map, &uid, threadpool_task_continuator_continue_operator, &uid, 0, 0)) {
+    errno = ETIMEDOUT;
+    ret = TP_JOB_FAILURE;
   } else
-    return TP_JOB_SUCCESS;
+    ret = TP_JOB_SUCCESS;
+  mtx_unlock (&Continuators.mutex);
+  return ret;
 }
 
 uint64_t
@@ -237,7 +248,7 @@ threadpool_task_continuation (tp_result_t (*work) (void *data), double seconds) 
     continuator->uid = (uint64_t)(++seq ? seq : ++seq) // Less significant (non null sequence)
                        + (((uint64_t)rand ()) << 32);  // Most significant (random)
   } while (!map_insert_data (Continuators.map, continuator)); // continuator is inserted in the map.
-  continuator->timeout_timer = timer_set (abs_timeout, threadpool_task_continuation_timeout_handler, &continuator->uid);
+  assert (continuator->timeout_timer = timer_set (abs_timeout, threadpool_task_continuation_timeout_handler, &continuator->uid));
   continuator->threadpool->nb_async_tasks++;
   return continuator->uid;
 }
