@@ -127,6 +127,8 @@ struct continuator_data {
   struct threadpool *threadpool;
 };
 
+static once_flag CONTINUATORS_INIT = ONCE_FLAG_INIT;
+
 static const void *
 continuator_data_get_key (void *pa) {
   const struct continuator_data *a = pa;
@@ -171,7 +173,7 @@ static int
 threadpool_task_continuator_continue_operator (void *data, void *res, int *remove, const void *context) {
   (void)context;
   struct continuator_data *continuator = data;
-  assert (timer_unset (continuator->timeout_timer)); // threadpool_task_continuation_timeout_handler will not be called.
+  timer_unset (continuator->timeout_timer); // threadpool_task_continuation_timeout_handler will not be called.
   if (!threadpool_create_task (continuator->threadpool, (res ? continuator->work /* finalise */ : 0 /* timeout: cancel */),
                                continuator->job.data, continuator->job.data_delete, /* is_continuation = */ 1)) {
     fprintf (stderr, "%s: %s\n", __func__, _ ("Continuation failed."));
@@ -239,6 +241,7 @@ threadpool_task_continuation (tp_result_t (*work) (void *data), double seconds) 
     errno = ENOMEM;
     return 0;
   }
+  mtx_lock (&Continuators.mutex);
   continuator->job = Worker_context.current_task->job;
   continuator->work = work;
   struct timespec abs_timeout = delay_to_abs_timespec (seconds > 0 ? seconds : 0); // from timers.h
@@ -248,8 +251,10 @@ threadpool_task_continuation (tp_result_t (*work) (void *data), double seconds) 
     continuator->uid = (uint64_t)(++seq ? seq : ++seq) // Less significant (non null sequence)
                        + (((uint64_t)rand ()) << 32);  // Most significant (random)
   } while (!map_insert_data (Continuators.map, continuator)); // continuator is inserted in the map.
-  assert (continuator->timeout_timer = timer_set (abs_timeout, threadpool_task_continuation_timeout_handler, &continuator->uid));
   continuator->threadpool->nb_async_tasks++;
+  mtx_unlock (&Continuators.mutex);
+  // threadpool_task_continuation_timeout_handler could lock Continuators.mutex
+  assert (continuator->timeout_timer = timer_set (abs_timeout, threadpool_task_continuation_timeout_handler, &continuator->uid));
   return continuator->uid;
 }
 
@@ -391,7 +396,7 @@ threadpool_clear_on_exit (void) {
 static void
 threadpool_init (void) // Called once.
 {
-  continuators_init ();
+  call_once (&CONTINUATORS_INIT, continuators_init);
   atexit (threadpool_clear_on_exit);
 }
 
@@ -471,7 +476,7 @@ thread_worker_runner (void *args) {
       int cnd;
       if (threadpool->nb_async_tasks)
         thrd_honored (cnd_wait (&threadpool->proceed_or_conclude_or_runoff, &threadpool->mutex));                                 // Wait for continuators to be processed (threadpool_task_continue) or to timeout (threadpool_task_continuation_timeout_handler).
-      else if ((cnd = cnd_timedwait (&threadpool->proceed_or_conclude_or_runoff, &threadpool->mutex, &timeout)) == thrd_timedout) // Wait for condition to be signalled or until after the TIME_UTC-based calendar time pointed to by &timeout
+      else if ((cnd = cnd_timedwait (&threadpool->proceed_or_conclude_or_runoff, &threadpool->mutex, &timeout)) == thrd_timedout) // Wait for condition to be signaled or until after the TIME_UTC-based calendar time pointed to by &timeout
         break;                                                                                                                    // Timeout: time to end the worker.
       else
         thrd_honored (cnd);
