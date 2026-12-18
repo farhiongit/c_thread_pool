@@ -121,8 +121,9 @@ main (void) {
       free (j);
   }
 
-  threadpool_task_continuation (resume, RATIO * MAXDELAY);
-  threadpool_task_continue (rand ());
+  // Edge-case tests
+  assert (threadpool_task_continuation (resume, RATIO * MAXDELAY) == 0 && errno == EPERM);                           // Has no effect (operation not permitted outside of a task).
+  assert (threadpool_task_continue ((((uint64_t)rand ()) << 32) + rand ()) == TP_JOB_FAILURE && errno == ETIMEDOUT); // Has no effect (unknown continuation id).
 
   fprintf (stdout, "Waiting for the threads to end...\n");
   threadpool_wait_and_destroy (tp); // Wait for all virtual tasks to finish or time-out.
