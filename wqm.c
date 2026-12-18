@@ -201,6 +201,7 @@ threadpool_task_continuation_timeout_handler (void *p_uid) // timer handler (the
 
 tp_result_t
 threadpool_task_continue (uint64_t uid) {
+  call_once (&CONTINUATORS_INIT, continuators_init);
   if (!Continuators.map)
     return TP_JOB_FAILURE;
   mtx_lock (&Continuators.mutex);
@@ -216,14 +217,12 @@ threadpool_task_continue (uint64_t uid) {
 
 uint64_t
 threadpool_task_continuation (tp_result_t (*work) (void *data), double seconds) {
+  call_once (&CONTINUATORS_INIT, continuators_init);
   if (!Continuators.map) {
     errno = EPERM;
     return 0;
   }
 
-  static atomic uint32_t seq = 0;
-  if (!seq)
-    seq = (uint32_t)(rand () % RAND_MAX + 1); // in [ 1 ; RAND_MAX ]
   if (!Worker_context.threadpool || !Worker_context.current_task || Worker_context.current_task->to_be_continued) {
     fprintf (stderr, "%s: %s\n", __func__, _ ("Operation not permitted."));
     errno = EPERM;
@@ -247,6 +246,9 @@ threadpool_task_continuation (tp_result_t (*work) (void *data), double seconds) 
   struct timespec abs_timeout = delay_to_abs_timespec (seconds > 0 ? seconds : 0); // from timers.h
   continuator->threadpool = Worker_context.threadpool;
   Worker_context.current_task->to_be_continued = 1;
+  static atomic uint32_t seq = 0;
+  if (!seq)
+    seq = (uint32_t)(rand () % RAND_MAX + 1); // in [ 1 ; RAND_MAX ]
   do {
     continuator->uid = (uint64_t)(++seq ? seq : ++seq) // Less significant (non null sequence)
                        + (((uint64_t)rand ()) << 32);  // Most significant (random)

@@ -121,6 +121,9 @@ main (void) {
       free (j);
   }
 
+  threadpool_task_continuation (resume, RATIO * MAXDELAY);
+  threadpool_task_continue (rand ());
+
   fprintf (stdout, "Waiting for the threads to end...\n");
   threadpool_wait_and_destroy (tp); // Wait for all virtual tasks to finish or time-out.
   fprintf (stdout, "The thread pool has been destroyed.\n");
